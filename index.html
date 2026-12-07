@@ -22,7 +22,7 @@
       border-radius: 12px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.06);
     }
-    
+
     /* 상단 헤더 & 검색창 */
     .header-row {
       display: flex;
@@ -100,7 +100,7 @@
       background-color: #94a3b8;
     }
 
-    /* 카테고리 필터 바 (시트에 보관하기 밑으로 이동) */
+    /* 카테고리 필터 바 */
     .category-scroll {
       display: flex;
       gap: 8px;
@@ -136,7 +136,7 @@
       align-items: center;
     }
 
-    /* 1. 카테고리 폴더 뷰 (기본 화면) */
+    /* 1. 카테고리 폴더 뷰 */
     .folder-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -275,7 +275,7 @@
 <body>
 
 <div class="app-container">
-  <!-- 상단 헤더: placeholder 제거 -->
+  <!-- 상단 헤더 -->
   <div class="header-row">
     <div class="logo">TipS!!</div>
     <input type="text" id="searchInput" class="search-input">
@@ -310,7 +310,7 @@
     <button type="button" class="submit-btn" id="saveBtn" onclick="saveTip()">시트에 보관하기</button>
   </div>
 
-  <!-- 카테고리 태그 바 (위치 이동) -->
+  <!-- 카테고리 태그 바 -->
   <div class="category-scroll" id="categoryFilter">
     <button class="cat-btn active" onclick="setCategory('ALL')">전체</button>
   </div>
@@ -346,6 +346,7 @@
   let currentCategory = "ALL";
   let searchQuery = "";
   let selectedTipIndex = null;
+  let editingTipId = null;
 
   function loadData() {
     const displayArea = document.getElementById("displayArea");
@@ -355,7 +356,7 @@
     if (oldScript) oldScript.remove();
 
     window.handleData = function(data) {
-      tipsData = data;
+      tipsData = Array.isArray(data) ? data : [];
       buildCategoryList();
       render();
     };
@@ -366,16 +367,13 @@
     document.body.appendChild(script);
   }
 
-  // 데이터 기반 동적 카테고리 생성 (필터 버튼 & datalist)
   function buildCategoryList() {
-    const rawCategories = tipsData.map(item => item.category ? item.category.trim() : "").filter(Boolean);
+    const rawCategories = tipsData.map(item => item.category ? String(item.category).trim() : "").filter(Boolean);
     const uniqueCategories = Array.from(new Set(rawCategories));
 
-    // 필터 버튼 생성
     const catContainer = document.getElementById("categoryFilter");
     catContainer.innerHTML = `<button class="cat-btn ${currentCategory === 'ALL' ? 'active' : ''}" onclick="setCategory('ALL')">전체</button>`;
-    
-    // datalist 초기화
+
     const dataList = document.getElementById("categoryDatalist");
     dataList.innerHTML = "";
 
@@ -413,22 +411,29 @@
 
     const saveBtn = document.getElementById("saveBtn");
     saveBtn.disabled = true;
-    saveBtn.innerText = "저장 중...";
+    saveBtn.innerText = editingTipId ? "수정 중..." : "저장 중...";
+
+    const isUpdate = Boolean(editingTipId);
+    const payload = isUpdate
+      ? { action: "update", id: editingTipId, category, title, url, content }
+      : { action: "create", category, title, url, content };
 
     try {
       await fetch(GOOGLE_APPS_SCRIPT_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, title, url, content })
+        body: JSON.stringify(payload)
       });
 
-      alert("성공적으로 보관되었습니다!");
+      alert(isUpdate ? "수정 요청을 보냈습니다." : "성공적으로 보관되었습니다!");
+      editingTipId = null;
       document.getElementById("inputCategory").value = "";
       document.getElementById("inputTitle").value = "";
       document.getElementById("inputUrl").value = "";
       document.getElementById("inputContent").value = "";
-      loadData();
+
+      setTimeout(() => loadData(), 500);
     } catch (e) {
       alert("저장 실패: " + e.message);
     } finally {
@@ -446,7 +451,6 @@
     const isSearching = q.length > 0;
     const isCategorySelected = currentCategory !== "ALL";
 
-    // 1. 전체 상태이고 검색어가 없을 때 -> '카테고리 폴더 카드'만 표시
     if (!isSearching && !isCategorySelected) {
       viewTitle.innerText = "카테고리별 모아보기";
       countText.innerText = `총 ${tipsData.length}건`;
@@ -456,10 +460,9 @@
         return;
       }
 
-      // 카테고리별 건수 계산
       const counts = {};
       tipsData.forEach(item => {
-        const cat = item.category ? item.category.trim() : "기타";
+        const cat = item.category ? String(item.category).trim() : "기타";
         counts[cat] = (counts[cat] || 0) + 1;
       });
 
@@ -477,13 +480,12 @@
       return;
     }
 
-    // 2. 카테고리를 눌렀거나 검색어를 입력했을 때 -> 해당 항목 리스트 표시
     let filtered = tipsData.filter(item => {
       const matchCat = (currentCategory === "ALL" || item.category === currentCategory);
-      const matchSearch = (!q || 
-        (item.title && item.title.toLowerCase().includes(q)) || 
-        (item.content && item.content.toLowerCase().includes(q)) ||
-        (item.category && item.category.toLowerCase().includes(q))
+      const matchSearch = (!q ||
+        (item.title && String(item.title).toLowerCase().includes(q)) ||
+        (item.content && String(item.content).toLowerCase().includes(q)) ||
+        (item.category && String(item.category).toLowerCase().includes(q))
       );
       return matchCat && matchSearch;
     });
@@ -510,18 +512,16 @@
     displayArea.innerHTML = html;
   }
 
-  // 상세 모달 열기
   function openDetail(index) {
     selectedTipIndex = index;
     const item = tipsData[index];
 
     document.getElementById("modalCategory").innerText = item.category || "기타";
     document.getElementById("modalTitle").innerText = item.title;
-    
-    // URL 바로가기 링크 활성화
+
     const urlContainer = document.getElementById("modalUrlWrapper");
-    if (item.url && item.url.trim()) {
-      let href = item.url.trim();
+    if (item.url && String(item.url).trim()) {
+      let href = String(item.url).trim();
       if (!href.startsWith("http://") && !href.startsWith("https://")) {
         href = "https://" + href;
       }
@@ -539,37 +539,50 @@
     selectedTipIndex = null;
   }
 
-  // 수정: 기존 내용을 상단 입력 폼으로 불러옴
   function editCurrentTip() {
     if (selectedTipIndex === null) return;
     const item = tipsData[selectedTipIndex];
 
+    editingTipId = item.id || null;
     document.getElementById("inputCategory").value = item.category || "";
     document.getElementById("inputTitle").value = item.title || "";
     document.getElementById("inputUrl").value = item.url || "";
     document.getElementById("inputContent").value = item.content || "";
+    document.getElementById("saveBtn").innerText = editingTipId ? "수정 내용 저장하기" : "시트에 보관하기";
 
     closeModal();
     window.scrollTo({ top: 0, behavior: "smooth" });
     document.getElementById("inputTitle").focus();
   }
 
-  // 삭제 알림 및 처리 안내
-  function deleteCurrentTip() {
+  async function deleteCurrentTip() {
     if (selectedTipIndex === null) return;
     const item = tipsData[selectedTipIndex];
 
-    if (confirm(`'${item.title}' 항목을 삭제하시겠습니까?\n\n(참고: 현재 웹 앱 권한 설정상 안전을 위해 구글 시트에서 직접 행을 삭제하셔도 새로고침 시 바로 반영됩니다.)`)) {
-      tipsData.splice(selectedTipIndex, 1);
+    if (!confirm(`'${item.title}' 항목을 삭제하시겠습니까?`)) return;
+
+    try {
+      await fetch(GOOGLE_APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete",
+          id: item.id
+        })
+      });
+
+      alert("삭제 요청을 보냈습니다.");
       closeModal();
-      buildCategoryList();
-      render();
+      setTimeout(() => loadData(), 500);
+    } catch (e) {
+      alert("삭제 실패: " + e.message);
     }
   }
 
   function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
   }
 
   document.getElementById("searchInput").addEventListener("input", (e) => {
