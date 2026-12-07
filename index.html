@@ -109,13 +109,13 @@
     }
     .category-scroll {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       overflow-x: auto;
-      padding: 6px 0;
+      padding: 4px 0;
       flex: 1;
     }
     .cat-btn {
-      padding: 6px 14px;
+      padding: 6px 12px;
       border: 1px solid #dcdcdc;
       border-radius: 20px;
       background-color: #fff;
@@ -131,7 +131,7 @@
       border-color: #1a73e8;
     }
     .cat-manage-btn {
-      padding: 6px 12px;
+      padding: 6px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       background: #f8fafc;
@@ -145,7 +145,7 @@
       background: #e2e8f0;
     }
 
-    /* 목록 영역 상단 */
+    /* 목록 영역 상단 & 정렬 컨트롤 */
     .section-title {
       font-size: 15px;
       font-weight: 700;
@@ -154,36 +154,85 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+    }
+    .section-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sort-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 2px;
+      border: 1px solid #e2e8f0;
+    }
+    .sort-btn {
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sort-btn.active {
+      background: #ffffff;
+      color: #1a73e8;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
     }
 
-    /* 1. 카테고리 폴더 뷰 */
+    /* 1. 카테고리 폴더 뷰 (모바일 4열 / 태블릿·PC 5열 모자이크) */
     .folder-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 480px) {
+      .folder-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
     }
     .folder-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 14px 10px;
+      padding: 10px 4px;
       text-align: center;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 58px;
+    }
+    .folder-card:hover {
+      background: #f1f5f9;
     }
     .folder-card:active {
       background: #e8f0fe;
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
     .folder-name {
-      font-size: 14px;
-      font-weight: bold;
+      font-size: 13px;
+      font-weight: 700;
       color: #1e293b;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 2px;
     }
     .folder-count {
-      font-size: 12px;
+      font-size: 11px;
       color: #64748b;
+      font-weight: 500;
     }
 
     /* 2. 항목 리스트 뷰 */
@@ -394,12 +443,19 @@
     <div class="category-scroll" id="categoryFilter">
       <button class="cat-btn active" onclick="setCategory('ALL')">전체</button>
     </div>
-    <button type="button" class="cat-manage-btn" onclick="openCategoryManager()">⚙️ 카테고리 관리</button>
+    <button type="button" class="cat-manage-btn" onclick="openCategoryManager()">⚙️ 관리</button>
   </div>
 
+  <!-- 목록 헤더 + 정렬(가나다순/인기순) + 총 건수 -->
   <div class="section-title">
-    <span id="viewTitle">카테고리 모아보기</span>
-    <span id="countText" style="font-size:12px; color:#888;"></span>
+    <span id="viewTitle">카테고리별 모아보기</span>
+    <div class="section-right">
+      <div class="sort-group" id="sortControl">
+        <button type="button" class="sort-btn active" id="sortAlphaBtn" onclick="setCategorySort('alpha')">가나다순</button>
+        <button type="button" class="sort-btn" id="sortPopularBtn" onclick="setCategorySort('popular')">인기순</button>
+      </div>
+      <span id="countText" style="font-size:12px; color:#888; white-space:nowrap;"></span>
+    </div>
   </div>
 
   <!-- 목록 노출 영역 -->
@@ -447,6 +503,7 @@
 
   let tipsData = [];
   let currentCategory = "ALL";
+  let categorySortMode = "alpha"; // 'alpha' (가나다순) | 'popular' (인기순)
   let searchQuery = "";
   let selectedTipIndex = null;
   let editingTipId = null;
@@ -462,7 +519,6 @@
       tipsData = Array.isArray(data) ? data : [];
       buildCategoryList();
       render();
-      // 관리 모달이 열려 있으면 목록도 최신화
       if (document.getElementById("categoryManageModal").style.display === "flex") {
         renderCategoryManageList();
       }
@@ -474,11 +530,36 @@
     document.body.appendChild(script);
   }
 
-  function buildCategoryList() {
-    const rawCategories = tipsData.map(item => item.category ? String(item.category).trim() : "").filter(Boolean);
-    const uniqueCategories = Array.from(new Set(rawCategories));
+  function getSortedCategoryEntries() {
+    const counts = {};
+    tipsData.forEach(item => {
+      const cat = item.category ? String(item.category).trim() : "기타";
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
 
-    // 현재 선택된 카테고리가 삭제되어 없어졌으면 ALL로 복귀
+    const entries = Object.entries(counts);
+    if (categorySortMode === "popular") {
+      // 인기순(항목 많은 순) -> 동률이면 가나다순
+      entries.sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "ko"));
+    } else {
+      // 가나다순
+      entries.sort((a, b) => a[0].localeCompare(b[0], "ko"));
+    }
+    return entries;
+  }
+
+  function setCategorySort(mode) {
+    categorySortMode = mode;
+    document.getElementById("sortAlphaBtn").classList.toggle("active", mode === "alpha");
+    document.getElementById("sortPopularBtn").classList.toggle("active", mode === "popular");
+    buildCategoryList();
+    render();
+  }
+
+  function buildCategoryList() {
+    const sortedEntries = getSortedCategoryEntries();
+    const uniqueCategories = sortedEntries.map(([cat]) => cat);
+
     if (currentCategory !== "ALL" && !uniqueCategories.includes(currentCategory)) {
       currentCategory = "ALL";
     }
@@ -562,6 +643,7 @@
     const displayArea = document.getElementById("displayArea");
     const viewTitle = document.getElementById("viewTitle");
     const countText = document.getElementById("countText");
+    const sortControl = document.getElementById("sortControl");
 
     const q = searchQuery.toLowerCase().trim();
     const isSearching = q.length > 0;
@@ -570,24 +652,21 @@
     if (!isSearching && !isCategorySelected) {
       viewTitle.innerText = "카테고리별 모아보기";
       countText.innerText = `총 ${tipsData.length}건`;
+      sortControl.style.display = "inline-flex";
 
       if (tipsData.length === 0) {
         displayArea.innerHTML = "<p style='color:#999; text-align:center; padding:20px;'>저장된 팁이 없습니다.</p>";
         return;
       }
 
-      const counts = {};
-      tipsData.forEach(item => {
-        const cat = item.category ? String(item.category).trim() : "기타";
-        counts[cat] = (counts[cat] || 0) + 1;
-      });
+      const sortedEntries = getSortedCategoryEntries();
 
       let html = `<div class="folder-grid">`;
-      for (const [catName, count] of Object.entries(counts)) {
+      for (const [catName, count] of sortedEntries) {
         html += `
-          <div class="folder-card" onclick="setCategory('${escapeHtml(catName)}')">
+          <div class="folder-card" onclick="setCategory('${escapeHtml(catName)}')" title="${escapeHtml(catName)} (${count}건)">
             <div class="folder-name">${escapeHtml(catName)}</div>
-            <div class="folder-count">${count}개 항목</div>
+            <div class="folder-count">${count}건</div>
           </div>
         `;
       }
@@ -595,6 +674,9 @@
       displayArea.innerHTML = html;
       return;
     }
+
+    // 개별 카테고리 선택 또는 검색 중일 때는 정렬 버튼 숨김
+    sortControl.style.display = "none";
 
     let filtered = tipsData.filter(item => {
       const matchCat = (currentCategory === "ALL" || (item.category || "기타") === currentCategory);
@@ -778,27 +860,21 @@
 
   function renderCategoryManageList() {
     const listEl = document.getElementById("categoryManageList");
-    const counts = {};
+    const sortedEntries = getSortedCategoryEntries();
 
-    tipsData.forEach(item => {
-      const cat = item.category ? String(item.category).trim() : "기타";
-      counts[cat] = (counts[cat] || 0) + 1;
-    });
-
-    const categories = Object.keys(counts);
-    if (categories.length === 0) {
+    if (sortedEntries.length === 0) {
       listEl.innerHTML = "<li style='padding:20px; text-align:center; color:#94a3b8; font-size:13px;'>등록된 카테고리가 없습니다.</li>";
       return;
     }
 
     listEl.innerHTML = "";
-    categories.forEach(cat => {
+    sortedEntries.forEach(([cat, count]) => {
       const li = document.createElement("li");
       li.className = "cat-manage-item";
 
       const infoDiv = document.createElement("div");
       infoDiv.className = "cat-manage-info";
-      infoDiv.innerHTML = `${escapeHtml(cat)} <span>(${counts[cat]}건)</span>`;
+      infoDiv.innerHTML = `${escapeHtml(cat)} <span>(${count}건)</span>`;
 
       const btnsDiv = document.createElement("div");
       btnsDiv.className = "cat-manage-btns";
@@ -810,7 +886,6 @@
 
       btnsDiv.appendChild(renameBtn);
 
-      // '기타'는 기본 분류이므로 삭제 버튼 제외
       if (cat !== "기타") {
         const delBtn = document.createElement("button");
         delBtn.className = "btn-mini btn-delete";
