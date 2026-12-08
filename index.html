@@ -16,9 +16,9 @@
     }
     .app-container {
       width: 100%;
-      max-width: 680px;
+      max-width: 900px; /* 전체 폭 확대 (기존 680px -> 900px) */
       background: #ffffff;
-      padding: 18px;
+      padding: 20px;
       border-radius: 12px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.06);
     }
@@ -72,7 +72,7 @@
     }
     .form-control {
       width: 100%;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       font-size: 14px;
@@ -83,7 +83,8 @@
     }
     textarea.form-control {
       resize: vertical;
-      min-height: 90px;
+      min-height: 220px; /* 내용 입력창 높이 확대 (기존 90px -> 220px) */
+      line-height: 1.6;
       font-family: inherit;
     }
     .submit-btn {
@@ -270,10 +271,10 @@
     .modal-box {
       background: #fff;
       width: 100%;
-      max-width: 520px;
+      max-width: 680px; /* 상세 모달 폭도 여유 있게 확대 */
       border-radius: 12px;
       padding: 20px;
-      max-height: 85vh;
+      max-height: 88vh;
       display: flex;
       flex-direction: column;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
@@ -314,7 +315,7 @@
       white-space: nowrap;
     }
     .btn-mini-save { background: #1a73e8; color: #fff; }
-    .btn-mini-clear { background: #fee2e2; color: #dc2626; }
+    .btn-mini-clear { background: #fee2e2; color: #dc2626; margin-left: 6px; }
 
     .modal-title {
       font-size: 17px;
@@ -333,20 +334,36 @@
     .modal-content {
       font-size: 14px;
       color: #475569;
-      line-height: 1.6;
+      line-height: 1.65;
       white-space: pre-wrap;
       word-break: break-word;
       overflow-y: auto;
       flex: 1;
-      padding: 10px 0;
+      padding: 12px 0;
       border-top: 1px solid #f1f5f9;
       border-bottom: 1px solid #f1f5f9;
       margin-bottom: 14px;
     }
+    /* 본문 내 자동 링크 스타일 */
+    .content-auto-link {
+      color: #0284c7;
+      text-decoration: underline;
+      word-break: break-all;
+    }
+    .content-auto-link:hover {
+      color: #0369a1;
+    }
+
+    /* 상세 모달 하단 버튼: 삭제 버튼을 왼쪽으로 분리해 오클릭 방지 */
     .modal-actions {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
-      justify-content: flex-end;
+    }
+    .modal-actions-right {
+      display: flex;
+      gap: 8px;
     }
     .btn-action {
       padding: 8px 14px;
@@ -389,7 +406,7 @@
     }
     .cat-manage-btns {
       display: flex;
-      gap: 6px;
+      gap: 10px;
     }
   </style>
 </head>
@@ -426,7 +443,7 @@
     </div>
     <div class="form-group">
       <label>내용</label>
-      <textarea id="inputContent" class="form-control"></textarea>
+      <textarea id="inputContent" class="form-control" placeholder="내용이나 링크(https://...)를 자유롭게 입력하세요."></textarea>
     </div>
     <button type="button" class="submit-btn" id="saveBtn" onclick="saveTip()">시트에 보관하기</button>
   </div>
@@ -455,21 +472,23 @@
 <!-- 1. 개별 항목 상세 모달창 -->
 <div class="modal-overlay" id="detailModal">
   <div class="modal-box">
-    <!-- 상세 모달 내 카테고리 즉시 수정/삭제 영역 -->
+    <!-- 상세 모달 내 카테고리 즉시 수정/초기화 영역 -->
     <div class="modal-cat-editor">
       <span style="font-size:12px; font-weight:bold; color:#64748b; white-space:nowrap;">카테고리</span>
       <input type="text" id="modalCategoryInput" list="categoryDatalist" class="modal-cat-input" placeholder="카테고리 입력">
       <button type="button" class="btn-mini btn-mini-save" id="modalCatSaveBtn" onclick="updateSingleItemCategory()">변경</button>
-      <button type="button" class="btn-mini btn-mini-clear" id="modalCatClearBtn" onclick="clearSingleItemCategory()" title="카테고리 삭제(기타로 초기화)">✕</button>
+      <button type="button" class="btn-mini btn-mini-clear" id="modalCatClearBtn" onclick="clearSingleItemCategory()" title="카테고리 해제('기타'로 이동)">기타로 이동</button>
     </div>
 
     <div class="modal-title" id="modalTitle"></div>
     <div id="modalUrlWrapper"></div>
     <div class="modal-content" id="modalContent"></div>
     <div class="modal-actions">
-      <button class="btn-action btn-edit" onclick="editCurrentTip()">전체 수정</button>
       <button class="btn-action btn-delete" onclick="deleteCurrentTip()">항목 삭제</button>
-      <button class="btn-action btn-close" onclick="closeModal()">확인</button>
+      <div class="modal-actions-right">
+        <button class="btn-action btn-edit" onclick="editCurrentTip()">전체 수정</button>
+        <button class="btn-action btn-close" onclick="closeModal()">확인</button>
+      </div>
     </div>
   </div>
 </div>
@@ -482,7 +501,7 @@
       카테고리 이름을 수정하면 해당 항목이 모두 변경되며, 삭제 시 항목들은 <b>'기타'</b>로 이동합니다.
     </p>
     <ul class="cat-manage-list" id="categoryManageList"></ul>
-    <div class="modal-actions">
+    <div class="modal-actions" style="justify-content: flex-end;">
       <button class="btn-action btn-close" onclick="closeCategoryManager()">닫기</button>
     </div>
   </div>
@@ -520,7 +539,6 @@
     document.body.appendChild(script);
   }
 
-  // 시트 데이터 순서를 기반으로 각 카테고리별 건수와 최신순(가장 최근 추가된 위치) 계산
   function getSortedCategoryEntries() {
     const stats = {};
     const total = tipsData.length;
@@ -528,8 +546,6 @@
     tipsData.forEach((item, idx) => {
       const cat = item.category ? String(item.category).trim() : "기타";
       if (!stats[cat]) {
-        // Apps Script가 최신 글을 맨 앞(0번)에 주는지, 시트 순서(맨 뒤가 최신)로 주는지에 대응:
-        // id(타임스탬프)가 숫자로 크면 더 최신, id가 없으면 idx로 판별
         const numericId = Number(item.id);
         stats[cat] = {
           count: 0,
@@ -547,7 +563,6 @@
       }
     });
 
-    // 데이터 배열이 최신순(0번이 최신)인지 오래된순(마지막이 최신)인지 자동 판별
     let isDescending = false;
     if (total >= 2) {
       const firstId = Number(tipsData[0].id);
@@ -560,13 +575,10 @@
     const entries = Object.entries(stats);
 
     if (categorySortMode === "popular") {
-      // 인기순: 항목 수 많은 순 -> 동률이면 가나다순
       entries.sort((a, b) => (b[1].count - a[1].count) || a[0].localeCompare(b[0], "ko"));
     } else if (categorySortMode === "alpha") {
-      // Az: 가나다순
       entries.sort((a, b) => a[0].localeCompare(b[0], "ko"));
     } else {
-      // 최신순: 폴더에 가장 최근 항목이 들어온 순서
       entries.sort((a, b) => {
         if (a[1].maxId !== -1 && b[1].maxId !== -1 && a[1].maxId !== b[1].maxId) {
           return b[1].maxId - a[1].maxId;
@@ -704,7 +716,6 @@
       return;
     }
 
-    // 개별 카테고리 선택 또는 검색 중일 때
     sortControl.style.display = "none";
     backToAllBtn.style.display = isCategorySelected && !isSearching ? "inline-block" : "none";
 
@@ -740,6 +751,16 @@
     displayArea.innerHTML = html;
   }
 
+  /* 본문 텍스트 내 URL을 안전하게 하이퍼링크로 변환 */
+  function linkifyContent(text) {
+    if (text === null || text === undefined) return "";
+    const escaped = escapeHtml(String(text));
+    const urlRegex = /(https?:\/\/[^\s<>"']+)/g;
+    return escaped.replace(urlRegex, (url) => {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="content-auto-link">${url}</a>`;
+    });
+  }
+
   /* ================= 1. 개별 항목 모달 & 카테고리 수정/삭제 ================= */
   function openDetail(index) {
     selectedTipIndex = index;
@@ -754,12 +775,13 @@
       if (!href.startsWith("http://") && !href.startsWith("https://")) {
         href = "https://" + href;
       }
-      urlContainer.innerHTML = `<a href="${href}" target="_blank" rel="noopener noreferrer" class="modal-link">🔗 ${escapeHtml(item.url)}</a>`;
+      urlContainer.innerHTML = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="modal-link">🔗 ${escapeHtml(item.url)}</a>`;
     } else {
       urlContainer.innerHTML = "";
     }
 
-    document.getElementById("modalContent").innerText = item.content;
+    /* 본문 내 URL 자동 링크 적용 */
+    document.getElementById("modalContent").innerHTML = linkifyContent(item.content);
     document.getElementById("detailModal").style.display = "flex";
   }
 
@@ -814,7 +836,7 @@
       return;
     }
 
-    if (!confirm(`이 항목의 카테고리('${item.category}')를 삭제하고 '기타'로 변경할까요?`)) return;
+    if (!confirm(`이 항목의 카테고리('${item.category}')를 해제하고 '기타'로 이동할까요?`)) return;
 
     const clearBtn = document.getElementById("modalCatClearBtn");
     clearBtn.disabled = true;
@@ -833,7 +855,7 @@
       document.getElementById("modalCategoryInput").value = "기타";
       buildCategoryDatalist();
       render();
-      alert("카테고리가 삭제되어 '기타'로 변경되었습니다.");
+      alert("카테고리가 해제되어 '기타'로 이동되었습니다.");
       setTimeout(() => loadData(), 500);
     } catch (e) {
       alert("카테고리 초기화 실패: " + e.message);
@@ -858,11 +880,13 @@
     document.getElementById("inputTitle").focus();
   }
 
+  /* 실수 삭제 방지를 위한 2단계 확인 절차 */
   async function deleteCurrentTip() {
     if (selectedTipIndex === null) return;
     const item = tipsData[selectedTipIndex];
 
-    if (!confirm(`'${item.title}' 항목을 삭제하시겠습니까?`)) return;
+    if (!confirm(`[1차 확인] '${item.title}' 항목을 삭제하시겠습니까?`)) return;
+    if (!confirm(`[최종 확인] 삭제 후에는 시트에서 복구할 수 없습니다. 정말 삭제할까요?`)) return;
 
     try {
       await postToSheet({
@@ -870,7 +894,7 @@
         id: item.id
       });
 
-      alert("삭제 요청을 보냈습니다.");
+      alert("삭제되었습니다.");
       closeModal();
       setTimeout(() => loadData(), 500);
     } catch (e) {
@@ -965,7 +989,8 @@
 
   async function deleteCategoryBatch(targetCat) {
     const targets = tipsData.filter(item => (item.category ? String(item.category).trim() : "기타") === targetCat);
-    if (!confirm(`'${targetCat}' 카테고리를 삭제할까요?\n포함된 ${targets.length}개 항목은 '기타' 카테고리로 이동합니다.`)) return;
+    if (!confirm(`[1차 확인] '${targetCat}' 카테고리를 삭제할까요?\n포함된 ${targets.length}개 항목은 '기타' 카테고리로 이동합니다.`)) return;
+    if (!confirm(`[최종 확인] '${targetCat}' 카테고리 삭제를 진행합니다.`)) return;
 
     try {
       await Promise.all(targets.map(item => postToSheet({
