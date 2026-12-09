@@ -16,33 +16,38 @@
     }
     .app-container {
       width: 100%;
-      max-width: 900px; /* 전체 폭 확대 (기존 680px -> 900px) */
+      max-width: 900px;
       background: #ffffff;
       padding: 20px;
       border-radius: 12px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      overflow-x: hidden;
     }
 
-    /* 상단 헤더 & 검색창 */
+    /* 상단 헤더 & 검색창 (모바일 넘침 방지) */
     .header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 16px;
+      width: 100%;
     }
     .logo {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       color: #1a73e8;
       letter-spacing: -0.5px;
       white-space: nowrap;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .search-input {
-      flex: 1;
-      padding: 9px 12px;
-      font-size: 15px;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14px;
       border: 2px solid #e0e0e0;
       border-radius: 8px;
       outline: none;
@@ -83,7 +88,7 @@
     }
     textarea.form-control {
       resize: vertical;
-      min-height: 220px; /* 내용 입력창 높이 확대 (기존 90px -> 220px) */
+      min-height: 220px;
       line-height: 1.6;
       font-family: inherit;
     }
@@ -257,6 +262,62 @@
       white-space: nowrap;
     }
 
+    /* 하단 핫키 바 (7~8개 이상 수용 가능한 컴팩트 한 줄 중앙정렬) */
+    .hotkey-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #edf2f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hotkey-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .hotkey-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 40px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      flex-shrink: 0;
+    }
+    .hotkey-btn:hover {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1a73e8;
+    }
+    .hotkey-btn:active {
+      transform: scale(0.95);
+    }
+    .hotkey-icon {
+      width: 15px;
+      height: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1a73e8;
+    }
+    .hotkey-label {
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+    }
+
     /* 공통 모달 팝업 */
     .modal-overlay {
       display: none;
@@ -271,7 +332,7 @@
     .modal-box {
       background: #fff;
       width: 100%;
-      max-width: 680px; /* 상세 모달 폭도 여유 있게 확대 */
+      max-width: 680px;
       border-radius: 12px;
       padding: 20px;
       max-height: 88vh;
@@ -293,6 +354,7 @@
     }
     .modal-cat-input {
       flex: 1;
+      min-width: 0;
       padding: 6px 10px;
       font-size: 13px;
       font-weight: bold;
@@ -344,7 +406,6 @@
       border-bottom: 1px solid #f1f5f9;
       margin-bottom: 14px;
     }
-    /* 본문 내 자동 링크 스타일 */
     .content-auto-link {
       color: #0284c7;
       text-decoration: underline;
@@ -354,7 +415,7 @@
       color: #0369a1;
     }
 
-    /* 상세 모달 하단 버튼: 삭제 버튼을 왼쪽으로 분리해 오클릭 방지 */
+    /* 상세 모달 하단 버튼 */
     .modal-actions {
       display: flex;
       justify-content: space-between;
@@ -424,14 +485,7 @@
     <div class="form-group">
       <label>카테고리 (선택 또는 직접입력)</label>
       <input type="text" id="inputCategory" list="categoryDatalist" class="form-control" placeholder="예: A.I., 포토, 영상 등">
-      <datalist id="categoryDatalist">
-        <option value="A.I.">
-        <option value="포토">
-        <option value="영상">
-        <option value="오디오">
-        <option value="유튜브">
-        <option value="기타">
-      </datalist>
+      <datalist id="categoryDatalist"></datalist>
     </div>
     <div class="form-group">
       <label>내용 제목</label>
@@ -448,7 +502,7 @@
     <button type="button" class="submit-btn" id="saveBtn" onclick="saveTip()">시트에 보관하기</button>
   </div>
 
-  <!-- 목록 헤더 + 정렬(최신/Az/인기) + 총 건수 + 관리 -->
+  <!-- 목록 헤더 + 정렬(Az 기본 / 최신 / 인기) + 총 건수 + 관리 -->
   <div class="section-title">
     <div class="section-left">
       <button type="button" class="back-btn" id="backToAllBtn" style="display:none;" onclick="setCategory('ALL')">← 전체</button>
@@ -456,8 +510,8 @@
     </div>
     <div class="section-right">
       <div class="sort-group" id="sortControl">
-        <button type="button" class="sort-btn active" id="sortLatestBtn" onclick="setCategorySort('latest')">최신</button>
-        <button type="button" class="sort-btn" id="sortAlphaBtn" onclick="setCategorySort('alpha')">Az</button>
+        <button type="button" class="sort-btn active" id="sortAlphaBtn" onclick="setCategorySort('alpha')">Az</button>
+        <button type="button" class="sort-btn" id="sortLatestBtn" onclick="setCategorySort('latest')">최신</button>
         <button type="button" class="sort-btn" id="sortPopularBtn" onclick="setCategorySort('popular')">인기</button>
       </div>
       <span id="countText" style="font-size:12px; color:#888; white-space:nowrap;"></span>
@@ -467,12 +521,14 @@
 
   <!-- 목록 노출 영역 -->
   <div id="displayArea"></div>
+
+  <!-- 하단 1줄 핫키 바 -->
+  <nav class="hotkey-bar" id="hotkeyBar" aria-label="빠른 이동 핫키"></nav>
 </div>
 
 <!-- 1. 개별 항목 상세 모달창 -->
 <div class="modal-overlay" id="detailModal">
   <div class="modal-box">
-    <!-- 상세 모달 내 카테고리 즉시 수정/초기화 영역 -->
     <div class="modal-cat-editor">
       <span style="font-size:12px; font-weight:bold; color:#64748b; white-space:nowrap;">카테고리</span>
       <input type="text" id="modalCategoryInput" list="categoryDatalist" class="modal-cat-input" placeholder="카테고리 입력">
@@ -510,12 +566,46 @@
 <script>
   const GOOGLE_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJlo_X5N-vui1jrGeAD_6Z9oy6jS04c86k2exV7ivSvt8cCEph6h_wlwscsPRIho5t/exec";
 
+  /* 하단 핫키 목록 (필요 시 객체만 추가하면 자동으로 한 줄에 배치됩니다) */
+  const HOTKEYS = [
+    {
+      label: "all",
+      url: "https://kinocine.github.io/sites/",
+      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`
+    },
+    {
+      label: "코드",
+      url: "https://kinocine.github.io/colab.audio/",
+      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`
+    },
+    {
+      label: "코랩",
+      url: "https://colab.research.google.com/",
+      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 9h4"/><path d="M10 3v6l-4 7a3 3 0 0 0 2.6 4.5h6.8A3 3 0 0 0 18 16l-4-7V3"/></svg>`
+    },
+    {
+      label: "스레드",
+      url: "https://www.threads.com/",
+      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>`
+    }
+  ];
+
   let tipsData = [];
   let currentCategory = "ALL";
-  let categorySortMode = "latest"; // 'latest' (최신) | 'alpha' (Az 가나다순) | 'popular' (인기)
+  let categorySortMode = "alpha"; // 기본값: 'alpha' (Az 가나다순)
   let searchQuery = "";
   let selectedTipIndex = null;
   let editingTipId = null;
+
+  function renderHotkeys() {
+    const bar = document.getElementById("hotkeyBar");
+    bar.innerHTML = HOTKEYS.map(item => `
+      <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="hotkey-btn" title="${escapeHtml(item.label)}">
+        <span class="hotkey-icon">${item.icon}</span>
+        <span class="hotkey-label">${escapeHtml(item.label)}</span>
+      </a>
+    `).join("");
+  }
 
   function loadData() {
     const displayArea = document.getElementById("displayArea");
@@ -539,7 +629,8 @@
     document.body.appendChild(script);
   }
 
-  function getSortedCategoryEntries() {
+  function getSortedCategoryEntries(modeOverride) {
+    const mode = modeOverride || categorySortMode;
     const stats = {};
     const total = tipsData.length;
 
@@ -574,9 +665,9 @@
 
     const entries = Object.entries(stats);
 
-    if (categorySortMode === "popular") {
+    if (mode === "popular") {
       entries.sort((a, b) => (b[1].count - a[1].count) || a[0].localeCompare(b[0], "ko"));
-    } else if (categorySortMode === "alpha") {
+    } else if (mode === "alpha") {
       entries.sort((a, b) => a[0].localeCompare(b[0], "ko"));
     } else {
       entries.sort((a, b) => {
@@ -594,15 +685,16 @@
 
   function setCategorySort(mode) {
     categorySortMode = mode;
-    document.getElementById("sortLatestBtn").classList.toggle("active", mode === "latest");
     document.getElementById("sortAlphaBtn").classList.toggle("active", mode === "alpha");
+    document.getElementById("sortLatestBtn").classList.toggle("active", mode === "latest");
     document.getElementById("sortPopularBtn").classList.toggle("active", mode === "popular");
     render();
   }
 
+  /* 카테고리 입력창 드롭다운 목록은 항상 가나다순 정렬 */
   function buildCategoryDatalist() {
-    const sortedEntries = getSortedCategoryEntries();
-    const uniqueCategories = sortedEntries.map(([cat]) => cat);
+    const alphaSortedEntries = getSortedCategoryEntries("alpha");
+    const uniqueCategories = alphaSortedEntries.map(([cat]) => cat);
 
     if (currentCategory !== "ALL" && !uniqueCategories.includes(currentCategory)) {
       currentCategory = "ALL";
@@ -751,7 +843,6 @@
     displayArea.innerHTML = html;
   }
 
-  /* 본문 텍스트 내 URL을 안전하게 하이퍼링크로 변환 */
   function linkifyContent(text) {
     if (text === null || text === undefined) return "";
     const escaped = escapeHtml(String(text));
@@ -761,7 +852,6 @@
     });
   }
 
-  /* ================= 1. 개별 항목 모달 & 카테고리 수정/삭제 ================= */
   function openDetail(index) {
     selectedTipIndex = index;
     const item = tipsData[index];
@@ -780,7 +870,6 @@
       urlContainer.innerHTML = "";
     }
 
-    /* 본문 내 URL 자동 링크 적용 */
     document.getElementById("modalContent").innerHTML = linkifyContent(item.content);
     document.getElementById("detailModal").style.display = "flex";
   }
@@ -880,7 +969,6 @@
     document.getElementById("inputTitle").focus();
   }
 
-  /* 실수 삭제 방지를 위한 2단계 확인 절차 */
   async function deleteCurrentTip() {
     if (selectedTipIndex === null) return;
     const item = tipsData[selectedTipIndex];
@@ -902,7 +990,6 @@
     }
   }
 
-  /* ================= 2. 카테고리 일괄 수정/삭제 관리 모달 ================= */
   function openCategoryManager() {
     renderCategoryManageList();
     document.getElementById("categoryManageModal").style.display = "flex";
@@ -1026,6 +1113,7 @@
   });
 
   window.onload = () => {
+    renderHotkeys();
     if (GOOGLE_APPS_SCRIPT_URL) loadData();
   };
 </script>
